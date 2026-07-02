@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preguntados: Edición Especial</title>
+    <style>
+        :root {
+            --primary: #4a148c;
+            --accent: #ff6f00;
+            --bg: #1a0033;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --success: #2e7d32;
+            --error: #c62828;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg) 0%, #4a148c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text);
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #f7fafc;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border: 1px solid #edf2f7;
+        }
+
+        .view-panel {
+            display: none;
+        }
+
+        .view-panel.active {
+            display: block;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+        }
+
+        .desc {
+            font-size: 0.95rem;
+            color: #718096;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        /* Ruleta CSS Simple y Funcional */
+        .wheel-box {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+        }
+
+        .ticker {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 20px solid #ff1744;
+            z-index: 10;
+        }
+
+        .pure-css-wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 6px solid #2d3748;
+            background: conic-gradient(#e53935 0% 10%, #d81b60 10% 20%, #8e24aa 20% 30%, #5e35b1 30% 40%, #3949ab 40% 50%,
+                    #1e88e5 50% 60%, #00acc1 60% 70%, #00897b 70% 80%, #43a047 80% 90%, #fb8c00 90% 100%);
+            transition: transform 3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Estilos de Preguntas */
+        .question-view {
+            text-align: left;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #e9d8fd;
+            color: #553c9a;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .question-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-card {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            width: 100%;
+            color: var(--text);
+        }
+
+        .option-card:hover:not(:disabled) {
+            background: #ede7f6;
+            border-color: var(--primary);
+        }
+
+        .option-card.correct {
+            background: #e8f5e9 !important;
+            border-color: var(--success) !important;
+            color: var(--success) !important;
+        }
+
+        .option-card.incorrect {
+            background: #ffebee !important;
+            border-color: var(--error) !important;
+            color: var(--error) !important;
+        }
+
+        .feedback-panel {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            display: none;
+            line-height: 1.4;
+        }
+
+        .feedback-panel.correct {
+            background: #e8f5e9;
+            border-left: 4px solid var(--success);
+            color: var(--success);
+        }
+
+        .feedback-panel.incorrect {
+            background: #ffebee;
+            border-left: 4px solid var(--error);
+            color: var(--error);
+        }
+
+        .btn-prime {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .btn-prime:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+
+        .score-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 5px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 20px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="game-card">
+        <div class="stats-bar">
+            <div>Pregunta: <span id="txt-step">1/10</span></div>
+            <div>Puntos: <span id="txt-score">0</span></div>
+        </div>
+
+        <div id="panel-wheel" class="view-panel active">
+            <h1>Preguntados: Edición Especial</h1>
+            <p class="desc">Gira la ruleta virtual y responde a las diferentes preguntas de aplicación real sobre
+                ordenamientos y factoriales.</p>
+            <div class="wheel-box">
+                <div class="ticker"></div>
+                <div id="pureWheel" class="pure-css-wheel"></div>
+            </div>
+            <button id="btn-spin" class="btn-prime" onclick="spinNow()">¡Girar Ruleta!</button>
+        </div>
+
+        <div id="panel-question" class="view-panel question-view">
+            <span id="lbl-category" class="badge">Categoría</span>
+            <div id="lbl-question" class="question-title">Pregunta</div>
+            <div id="grid-options" class="options-grid"></div>
+            <div id="panel-feedback" class="feedback-panel"></div>
+            <button id="btn-next" class="btn-prime" onclick="nextQuestion()" style="display:none;">Continuar</button>
+        </div>
+
+        <div id="panel-end" class="view-panel">
+            <h1>¡Reto Completado!</h1>
+            <p>Has terminado todas las preguntas de permutaciones y factoriales.</p>
+            <div id="end-score" class="score-circle">0/10</div>
+            <p id="end-comment" style="margin-bottom: 20px; font-weight: 600;"></p>
+            <button class="btn-prime" onclick="resetGame()">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Tus preguntas originales tal cual las enviaste primeramente
+        const dataset = [
+            {
+                cat: "Entretenimiento y Cine",
+                q: "Un director de cine tiene 4 actores principales y quiere tomarse una foto en fila con ellos para la alfombra roja. ¿De cuántas formas diferentes puede ordenar a los actores en la foto?",
+                opts: [
+                    { t: "24 formas", c: true, exp: "Como importa el orden de los actores en la fila, se calcula el factorial del total de personas: 4! = 4 x 3 x 2 x 1 = 24." },
+                    { t: "12 formas", c: false },
+                    { t: "4 formas", c: false },
+                    { t: "16 formas", c: false }
+                ]
+            },
+            {
+                cat: "Deportes",
+                q: "En un torneo de fútbol rápido clasifican 4 equipos a la fase final. ¿De cuántas formas distintas pueden definirse los puestos de Campeón y Subcampeón?",
+                opts: [
+                    { t: "6 formas", c: false },
+                    { t: "12 formas", c: true, exp: "Es una permutación de 4 elementos tomados de 2 en 2. Para el primer puesto hay 4 opciones y para el segundo quedan 3, dando como resultado 4 x 3 = 12." },
+                    { t: "8 formas", c: false },
+                    { t: "24 formas", c: false }
+                ]
+            },
+            {
+                cat: "Tecnología y Seguridad",
+                q: "Un analista de sistemas intenta descifrar una clave secreta de 3 letras usando únicamente los caracteres A, B y C. Si sabe que el sistema no repite ninguna letra, ¿cuántos intentos como máximo tendrá que realizar?",
+                opts: [
+                    { t: "9 intentos", c: false },
+                    { t: "27 intentos", c: false },
+                    { t: "6 intentos", c: true, exp: "Al no haber repetición, calculamos las formas de ordenar 3 elementos distintos en 3 espacios: 3! = 3 x 2 x 1 = 6." },
+                    { t: "3 intentos", c: false }
+                ]
+            },
+            {
+                cat: "Arte y Diseño",
+                q: "Un diseñador gráfico quiere crear un logotipo alternativo ordenando las letras de la palabra 'MOCO'. ¿De cuántas formas visualmente diferentes puede organizar las letras si la 'O' se repite?",
+                opts: [
+                    { t: "24 formas", c: false },
+                    { t: "12 formas", c: true, exp: "Es una permutación con repetición. Se divide el factorial del total de letras entre el factorial de las repeticiones de la 'O': 4! / 2! = 24 / 2 = 12." },
+                    { t: "6 formas", c: false },
+                    { t: "4 formas", c: false }
+                ]
+            },
+            {
+                cat: "Logística y Viajes",
+                q: "Un camión de entregas debe visitar 5 tiendas en la ciudad. Si la ruta siempre empieza y termina en la oficina central de distribución, ¿de cuántas maneras distintas puede planificar el orden de visita a las 5 tiendas?",
+                opts: [
+                    { t: "120 maneras", c: true, exp: "Como el inicio y el final ya están fijos en la oficina, solo se deben permutar las 5 tiendas intermedias de forma lineal: 5! = 120." },
+                    { t: "24 maneras", c: false },
+                    { t: "720 maneras", c: false },
+                    { t: "10 maneras", c: false }
+                ]
+            },
+            {
+                cat: "Ciencia y Geografía",
+                q: "En un campamento de investigación, se sientan 5 personas alrededor de una fogata perfectamente circular. ¿De cuántas formas relativas únicas pueden ubicarse?",
+                opts: [
+                    { t: "120 formas", c: false },
+                    { t: "24 formas", c: true, exp: "Se utiliza la fórmula de permutación circular: (n - 1)!. Para 5 personas, el cálculo correspondiente es (5 - 1)! = 4! = 24 formas." },
+                    { t: "60 formas", c: false },
+                    { t: "6 formas", c: false }
+                ]
+            },
+            {
+                cat: "Historia y Códigos",
+                q: "Un barco antiguo quiere enviar una señal a otro usando 3 banderas de colores alineadas verticalmente en el mástil. Si disponen de 6 colores diferentes en total, ¿cuántas señales distintas pueden estructurar?",
+                opts: [
+                    { t: "18 señales", c: false },
+                    { t: "120 señales", c: true, exp: "Es una permutación de 6 elementos tomados en 3 puestos. Para la primera posición hay 6 opciones, para la segunda 5 y para la tercera 4: 6 x 5 x 4 = 120." },
+                    { t: "20 señales", c: false },
+                    { t: "720 señales", c: false }
+                ]
+            },
+            {
+                cat: "Música y Espectáculos",
+                q: "Una banda musical de cumbia tiene preparados 3 temas nuevos para su concierto, pero el vocalista debe decidir en qué orden tocarlos. ¿De cuántas formas puede armar el repertorio de la presentación?",
+                opts: [
+                    { t: "3 formas", c: false },
+                    { t: "9 formas", c: false },
+                    { t: "6 formas", c: true, exp: "El orden de los temas importa para el show. Se calcula el factorial de las 3 canciones: 3! = 3 x 2 x 1 = 6 combinaciones de repertorio." },
+                    { t: "1 forma", c: false }
+                ]
+            },
+            {
+                cat: "Cartografía",
+                q: "Un estudiante quiere pintar un mapa que contiene 3 regiones usando los colores Rojo, Verde y Azul sin repetir ningún color. ¿De cuántas formas cromáticas distintas puede luce el mapa terminado?",
+                opts: [
+                    { t: "6 formas", c: true, exp: "Al asignar 3 colores únicos a 3 regiones únicas, el número total de distribuciones posibles responde a 3! = 3 x 2 x 1 = 6." },
+                    { t: "3 formas", c: false },
+                    { t: "1 forma", c: false },
+                    { t: "9 formas", c: false }
+                ]
+            },
+            {
+                cat: "Fotografía y Lógica",
+                q: "Un grupo de 5 amigos se toma una foto sentados en un banco largo de un parque. Si dos de ellos insisten en sentarse siempre juntos, ¿de cuántas formas totales se pueden acomodar?",
+                opts: [
+                    { t: "120 formas", c: false },
+                    { t: "48 formas", c: true, exp: "Se considera a la pareja junta como un 'bloque único', reduciendo el problema a ordenar 4 elementos (4! = 24). Luego se multiplica por las formas en que la pareja puede cambiar de lugar entre sí (2! = 2), dando 24 x 2 = 48." },
+                    { t: "24 formas", c: false },
+                    { t: "12 formas", c: false }
+                ]
+            }
+        ];
+
+        let pool = [];
+        let index = 0;
+        let score = 0;
+        let currentRotation = 0;
+
+        function resetGame() {
+            pool = [...dataset].sort(() => Math.random() - 0.5);
+            index = 0;
+            score = 0;
+            currentRotation = 0;
+            document.getElementById('panel-end').classList.remove('active');
+            document.getElementById('panel-wheel').classList.add('active');
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('txt-score').textContent = score;
+            document.getElementById('txt-step').textContent = `${index + 1}/${dataset.length}`;
+        }
+
+        function spinNow() {
+            const btn = document.getElementById('btn-spin');
+            const wheel = document.getElementById('pureWheel');
+            btn.disabled = true;
+
+            // Girar de forma fluida usando CSS puro sin importar indices rotacionales estrictos
+            currentRotation += 1440 + Math.floor(Math.random() * 360);
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                btn.disabled = false;
+                showQuestion();
+            }, 3000);
+        }
+
+        function showQuestion() {
+            const item = pool[index];
+            document.getElementById('panel-wheel').classList.remove('active');
+            document.getElementById('panel-question').classList.add('active');
+
+            document.getElementById('lbl-category').textContent = item.cat;
+            document.getElementById('lbl-question').textContent = item.q;
+
+            const grid = document.getElementById('grid-options');
+            grid.innerHTML = '';
+            document.getElementById('panel-feedback').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'none';
+
+            item.opts.forEach((o, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card';
+                btn.textContent = o.t;
+                btn.onclick = () => checkAnswer(i, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(userChoice, btnElement) {
+            const item = pool[index];
+            const allButtons = document.querySelectorAll('.option-card');
+            allButtons.forEach(b => b.disabled = true);
+
+            const feedback = document.getElementById('panel-feedback');
+            const correctOption = item.opts.find(o => o.c);
+
+            if (item.opts[userChoice].c) {
+                btnElement.classList.add('correct');
+                feedback.className = "feedback-panel correct";
+                feedback.innerHTML = `<strong>¡Correcto! 🎉</strong><br>${correctOption.exp}`;
+                score++;
+            } else {
+                btnElement.classList.add('incorrect');
+                feedback.className = "feedback-panel incorrect";
+                feedback.innerHTML = `<strong>Incorrecto ❌</strong><br>La respuesta correcta era otra.<br><br><strong>Explicación:</strong> ${correctOption.exp}`;
+
+                allButtons.forEach((b, idx) => {
+                    if (item.opts[idx].c) b.classList.add('correct');
+                });
+            }
+
+            feedback.style.display = "block";
+            document.getElementById('btn-next').style.display = "block";
+            document.getElementById('txt-score').textContent = score;
+        }
+
+        function nextQuestion() {
+            index++;
+            if (index < dataset.length) {
+                updateUI();
+                document.getElementById('panel-question').classList.remove('active');
+                document.getElementById('panel-wheel').classList.add('active');
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('panel-question').classList.remove('active');
+            document.getElementById('panel-end').classList.add('active');
+            document.getElementById('end-score').textContent = `${score}/${dataset.length}`;
+
+            let msg = "";
+            if (score === dataset.length) msg = "¡Impresionante! Eres el maestro absoluto de las permutaciones y la combinatoria. 🏆";
+            else if (score >= 7) msg = "¡Muy bien jugado! Tienes un excelente manejo del análisis factorial y el ordenamiento lógico. 🥈";
+            else if (score >= 4) msg = "¡Buen intento! Tienes las bases conceptuales, pero un repaso extra de los factoriales te vendría genial. 📈";
+            else msg = "No te preocupes, el análisis combinatorio requiere práctica. ¡Vuelve a intentarlo para superar tu marca! 🧠";
+
+            document.getElementById('end-comment').textContent = msg;
+        }
+
+        window.onload = resetGame;
+    </script>
+</body>
+
+</html>
